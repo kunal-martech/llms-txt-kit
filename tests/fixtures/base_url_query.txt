@@ -1,0 +1,9 @@
+# Title
+
+> Summary.
+
+Base URL: https://a.example/docs/?v=1
+
+## Docs
+
+- [A](https://a.example/a.md): x

@@ -1,0 +1,11 @@
+# Title
+
+> Summary.
+
+## Docs
+
+- [Bad](javascript:alert(1)): nope
+- [Data](data:text/html;base64,AAAA): nope
+- [File](file:///etc/passwd): nope
+- [VB](vbscript:x): nope
+- [Ok](https://a.example/ok.md): fine

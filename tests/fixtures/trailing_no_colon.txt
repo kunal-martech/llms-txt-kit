@@ -1,0 +1,8 @@
+# Title
+
+> Summary.
+
+## Docs
+
+- [A](https://a.example/a.md) some words without a colon
+- [B](https://a.example/b.md): fine

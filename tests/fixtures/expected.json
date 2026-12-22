@@ -1,0 +1,226 @@
+{
+  "bad_base_url.txt": {
+    "errors": [
+      "E007"
+    ],
+    "warnings_and_info": []
+  },
+  "bad_list_item.txt": {
+    "errors": [
+      "E005"
+    ],
+    "warnings_and_info": []
+  },
+  "base_url_fragment.txt": {
+    "errors": [
+      "E007"
+    ],
+    "warnings_and_info": []
+  },
+  "base_url_query.txt": {
+    "errors": [
+      "E007"
+    ],
+    "warnings_and_info": []
+  },
+  "bom.txt": {
+    "errors": [],
+    "warnings_and_info": []
+  },
+  "content_after_list.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W108"
+    ]
+  },
+  "crlf.txt": {
+    "errors": [],
+    "warnings_and_info": []
+  },
+  "duplicates.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W105"
+    ]
+  },
+  "empty.txt": {
+    "errors": [
+      "E001"
+    ],
+    "warnings_and_info": []
+  },
+  "empty_item.txt": {
+    "errors": [
+      "E005"
+    ],
+    "warnings_and_info": []
+  },
+  "empty_link.txt": {
+    "errors": [
+      "E006"
+    ],
+    "warnings_and_info": []
+  },
+  "empty_section.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W104"
+    ]
+  },
+  "http_external_nonotes.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W109",
+      "W111",
+      "W113",
+      "W115"
+    ]
+  },
+  "indented_headings.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W108"
+    ]
+  },
+  "indented_title_4spaces.txt": {
+    "errors": [
+      "E002"
+    ],
+    "warnings_and_info": []
+  },
+  "js_link.txt": {
+    "errors": [
+      "E008"
+    ],
+    "warnings_and_info": []
+  },
+  "late_base_url.txt": {
+    "errors": [
+      "E007"
+    ],
+    "warnings_and_info": []
+  },
+  "long_item_line.txt": {
+    "errors": [
+      "E005"
+    ],
+    "warnings_and_info": []
+  },
+  "long_summary_title.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W112",
+      "W114"
+    ]
+  },
+  "near_base_url.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W106",
+      "W118"
+    ]
+  },
+  "no_h1.txt": {
+    "errors": [
+      "E002"
+    ],
+    "warnings_and_info": [
+      "W106"
+    ]
+  },
+  "no_sections.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W103"
+    ]
+  },
+  "no_summary.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W101"
+    ]
+  },
+  "optional_section.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W110"
+    ]
+  },
+  "placeholder.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W117"
+    ]
+  },
+  "relative_no_base.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W106"
+    ]
+  },
+  "setext_title.txt": {
+    "errors": [
+      "E002"
+    ],
+    "warnings_and_info": []
+  },
+  "spec_example.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W111"
+    ]
+  },
+  "summary_not_first.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W102"
+    ]
+  },
+  "text_before_h1.txt": {
+    "errors": [
+      "E003"
+    ],
+    "warnings_and_info": []
+  },
+  "trailing_no_colon.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W115"
+    ]
+  },
+  "two_base_url.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W116"
+    ]
+  },
+  "two_h1.txt": {
+    "errors": [
+      "E004"
+    ],
+    "warnings_and_info": []
+  },
+  "url_title.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W114"
+    ]
+  },
+  "valid_full.txt": {
+    "errors": [],
+    "warnings_and_info": []
+  },
+  "valid_minimal.txt": {
+    "errors": [],
+    "warnings_and_info": [
+      "W101",
+      "W103"
+    ]
+  },
+  "whitespace.txt": {
+    "errors": [
+      "E001"
+    ],
+    "warnings_and_info": []
+  }
+}

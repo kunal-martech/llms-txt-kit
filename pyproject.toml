@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llms-txt-kit"
+dynamic = ["version"]
+description = "Validate and generate llms.txt files (llmstxt.org spec v2.1). No dependencies."
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []
+readme = "README.md"
+
+[project.scripts]
+llms-txt-kit = "llms_txt_kit.cli:main"
+
+[tool.setuptools]
+packages = ["llms_txt_kit"]
+
+[tool.setuptools.dynamic]
+version = { attr = "llms_txt_kit.__version__" }

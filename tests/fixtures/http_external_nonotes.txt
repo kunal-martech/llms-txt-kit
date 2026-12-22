@@ -1,0 +1,12 @@
+# Title
+
+> Summary.
+
+Base URL: https://a.example/
+
+## Docs
+
+- [Plain](http://a.example/p.md): insecure
+- [Other](https://b.example/o.md): other host
+- [NoNotes](n.md)
+- [NoColon](c.md) trailing words

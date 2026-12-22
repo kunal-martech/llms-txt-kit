@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Paste an llms.txt file and check it against the llms.txt v2.1 proposal. Runs entirely in your browser.">
+<title>llms.txt checker</title>
+<style>
+  :root { --fg:#1a1a1a; --muted:#4a4a4a; --bg:#fff; --card:#f5f6f8; --line:#c9ced6; --link:#0b4fb3;
+          --err:#a30d0d; --warn:#7a4b00; --info:#1d4e89; --btn:#0b4fb3; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width: 52rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+  h1 { font-size:1.7rem; margin:.2rem 0 .4rem; }
+  h2 { font-size:1.2rem; margin:1.6rem 0 .5rem; }
+  a { color:var(--link); }
+  a:focus-visible, button:focus-visible, textarea:focus-visible { outline:3px solid #ffb000; outline-offset:2px; }
+  .lead { color:var(--muted); margin:0 0 1rem; }
+  label { display:block; font-weight:600; margin-bottom:.35rem; }
+  textarea { width:100%; min-height:14rem; font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+             padding:.7rem; border:1px solid var(--line); border-radius:6px; color:var(--fg); background:#fff; resize:vertical; }
+  .row { display:flex; gap:.6rem; flex-wrap:wrap; margin:.7rem 0; }
+  button { font:inherit; padding:.55rem 1.1rem; border-radius:6px; border:1px solid var(--btn); cursor:pointer; min-height:44px; }
+  #validate { background:var(--btn); color:#fff; font-weight:600; }
+  #example, #clear { background:#fff; color:var(--btn); }
+  .summary { padding:.7rem .9rem; border-radius:6px; background:var(--card); border:1px solid var(--line); margin:.5rem 0 1rem; }
+  .group h3 { font-size:1.05rem; margin:1.1rem 0 .4rem; }
+  .group.error h3 { color:var(--err); } .group.warning h3 { color:var(--warn); } .group.info h3 { color:var(--info); }
+  ul.findings { list-style:none; padding:0; margin:0; }
+  ul.findings li { border:1px solid var(--line); border-left-width:5px; border-radius:6px; padding:.6rem .8rem; margin:.5rem 0; background:#fff; }
+  .error ul.findings li { border-left-color:var(--err); } .warning ul.findings li { border-left-color:var(--warn); } .info ul.findings li { border-left-color:var(--info); }
+  .rid { font-weight:700; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .ln { color:var(--muted); font-size:.9rem; }
+  .fix { margin:.25rem 0 0; }
+  .fix b { font-weight:600; }
+  .caveat { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:.2rem .9rem; }
+  footer { margin-top:2rem; color:var(--muted); font-size:.9rem; }
+  @media (max-width:480px) { button { flex:1 1 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>llms.txt checker</h1>
+  <p class="lead">Paste your <code>llms.txt</code> below to check it against the v2.1 proposal. Everything runs in this page; nothing you paste is sent anywhere.</p>
+
+  <label for="input">Your llms.txt contents</label>
+  <textarea id="input" spellcheck="false" autocomplete="off" aria-describedby="hint"></textarea>
+  <p id="hint" class="ln">Relative links need a <code>Base URL:</code> line, because this page does not know where your file is hosted.</p>
+  <div class="row">
+    <button type="button" id="validate">Validate</button>
+    <button type="button" id="example">Load example</button>
+    <button type="button" id="clear">Clear</button>
+  </div>
+
+  <section aria-labelledby="results-h">
+    <h2 id="results-h">Results</h2>
+    <div id="results" aria-live="polite" role="region" aria-label="Validation results"><p class="ln">Paste a file and press Validate.</p></div>
+  </section>
+
+  <h2>What is llms.txt?</h2>
+  <div class="caveat">
+    <p>llms.txt is a plain Markdown file at a site's <code>/llms.txt</code> that gives AI agents a short summary of the site and a curated list of links to follow. It was proposed by Jeremy Howard of Answer.AI in 2024. It is a community proposal, not a W3C or IETF standard.</p>
+    <p><strong>Honest caveats:</strong> support by AI products is mostly undocumented, and Google's John Mueller said in June 2025 that no AI system currently uses it. Treat it as a cheap, low-risk aid for AI agents and developer tools, not a ranking or visibility lever. The spec has also changed within months (v2.1 changed Base URL handling and dropped the special meaning of an Optional section), so some rules here follow the draft as of 28 Nov 2026. Limits marked "heuristic" are this tool's own choice, not the spec's.</p>
+  </div>
+
+  <p>
+    Spec: <a href="https://llmstxt.org">llmstxt.org</a> &middot;
+    Command-line validator and generator: <a href="https://github.com/kunal-martech/llms-txt-kit">github.com/kunal-martech/llms-txt-kit</a>
+    (adds link checking and a draft generator; this page checks format only).
+  </p>
+  <footer>MIT licence. No cookies, no analytics, no network requests from this page.</footer>
+</main>
+<script src="validator.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

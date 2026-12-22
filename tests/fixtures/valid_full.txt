@@ -1,0 +1,29 @@
+# Acme Docs
+
+> Acme makes widgets. These docs cover setup, the API and billing.
+
+Base URL: https://docs.acme.example/v1
+
+Read the quick start first. Everything is plain Markdown.
+
+### Conventions
+
+Example of a file layout:
+
+```
+# not a heading
+## not a section
+- [fake](https://nope.example/) not a link
+```
+
+## Guides
+
+Start here if you are new.
+
+- [Quick start](quickstart.md): Install and run in five minutes
+- [Billing](https://docs.acme.example/v1/billing.md): Plans and invoices
+
+## Reference
+
+- [API reference](api/reference.md): Every endpoint
+- [Changelog](<changelog notes.md> "Release notes"): What changed in each version

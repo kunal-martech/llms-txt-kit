@@ -1,0 +1,9 @@
+# Title
+
+> TODO: one-sentence summary of what this site offers.
+
+## Docs
+
+- [A](https://a.example/a.md): Lorem ipsum dolor
+- [B](https://a.example/b.md): FIXME describe
+- [C](https://a.example/c.md): the todos app (not a placeholder: todos)

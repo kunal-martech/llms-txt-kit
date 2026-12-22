@@ -1,0 +1,11 @@
+   # Acme Docs ##
+
+   > Summary.
+
+## Guides ##
+
+   - [A](https://a.example/a.md): three-space item
+
+   ### Late heading with indent
+
+    ## four spaces: not a heading
