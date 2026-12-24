@@ -28,6 +28,8 @@
     ''
   ].join('\n');
 
+  var MAX_SHOWN = 500; // per severity; rendering 200,000 findings froze Chromium for ~38 s
+
   var GROUPS = [
     { key: 'error', title: 'Errors (break the spec)' },
     { key: 'warning', title: 'Warnings (likely to hurt usefulness)' },
@@ -59,7 +61,7 @@
       var box = el('div', 'group ' + g.key);
       box.appendChild(el('h3', null, g.title + ' - ' + items.length));
       var ul = el('ul', 'findings');
-      items.forEach(function (x) {
+      items.slice(0, MAX_SHOWN).forEach(function (x) {
         var li = el('li');
         var head = el('div');
         head.appendChild(el('span', 'rid', x.rule));
@@ -73,6 +75,9 @@
         ul.appendChild(li);
       });
       box.appendChild(ul);
+      if (items.length > MAX_SHOWN) {
+        box.appendChild(el('p', 'ln', 'Showing the first ' + MAX_SHOWN + ' of ' + items.length + '. Fix these and validate again to see the rest.'));
+      }
       results.appendChild(box);
     });
   }

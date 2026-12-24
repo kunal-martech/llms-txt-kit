@@ -125,6 +125,9 @@ class FakeSite:
                     return self._send(200, page("Web Design", "We design web pages."), send_body=s)
                 if path == "/bare":
                     return self._send(200, b"<html><head></head><body><h1>Bare Page</h1></body></html>", send_body=s)
+                if path == "/spa/app":
+                    return self._send(200, b'<html><head></head><body><div id="root"></div>'
+                                           b'<script>/* app builds the page */</script></body></html>', send_body=s)
                 if path == "/private/secret":
                     return self._send(200, page("Secret", "hidden"), send_body=s)
                 if path == "/noindex":

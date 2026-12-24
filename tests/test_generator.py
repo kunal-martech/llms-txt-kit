@@ -3,7 +3,10 @@ from __future__ import annotations
 import threading
 import unittest
 
-from llms_txt_kit.generator import (GeneratorError, _clean_site_title, _section_name, _trim, generate, generate_full)
+from unittest import mock
+
+from llms_txt_kit.generator import (GeneratorError, _clean_site_title, _section_name, _trim, generate, generate_full,
+                                    parse_section_map)
 from llms_txt_kit.linkcheck import check_links
 from llms_txt_kit.net import SafeFetcher
 from llms_txt_kit.validator import validate_text
@@ -155,6 +158,122 @@ class GeneratorTests(unittest.TestCase):
         self.assertTrue(out.endswith("…"))
         self.assertNotIn("wor…", out)
         self.assertEqual(_trim("  a \n b  "), "a b")
+
+
+class SectionNameTests(unittest.TestCase):
+    def test_locale_and_noise_segments_skipped(self):
+        cases = {
+            "/en/about": "Main pages", "/en/": "Main pages", "/en-us/blog/post": "Blog",
+            "/pt_BR/docs/x": "Docs", "/www/blog/x": "Blog", "/index/blog/x": "Blog",
+            "/page/2/blog/x": "Blog", "/blog/page/2": "Blog", "/blog/index.html": "Blog",
+            "/en/case-studies/acme": "Case studies", "/fr/services/web": "Services",
+        }
+        for path, want in cases.items():
+            self.assertEqual(_section_name(path), want, path)
+
+    def test_slugs_become_readable_titles(self):
+        self.assertEqual(_section_name("/case-studies/a"), "Case studies")
+        self.assertEqual(_section_name("/how_to-guides/a"), "How to guides")
+
+    def test_section_map_override(self):
+        m = parse_section_map(["blog=Articles", "/en/docs/=Documentation"])
+        self.assertEqual(_section_name("/blog/post", m), "Articles")
+        self.assertEqual(_section_name("/Blog/2024/post", m), "Articles")
+        self.assertEqual(_section_name("/en/docs/api/x", m), "Documentation")
+        self.assertEqual(_section_name("/blogging/x", m), "Blogging")  # prefix is per path segment
+        self.assertEqual(_section_name("/services/x", m), "Services")
+
+    def test_section_map_rejects_bad_input(self):
+        for bad in ("blog", "=Name", "blog=", "  =  "):
+            with self.assertRaises(GeneratorError):
+                parse_section_map([bad])
+
+    def test_generate_uses_section_map_and_locale_skip(self):
+        with FakeSite() as site:
+            text = generate(urls=[site.base + "/blog/post-1", site.base + "/services/web-design"],
+                            fetcher=fetcher(), site_name="S", summary="Sum", section_map={"/blog": "Articles"})
+        self.assertIn("## Articles", text)
+        self.assertIn("## Services", text)
+        self.assertNotIn("## Blog", text)
+
+
+class JsPageTests(unittest.TestCase):
+    def test_page_without_title_or_description_gets_todo(self):
+        with FakeSite() as site:
+            r = generate_full(urls=[site.base + "/about", site.base + "/spa/app", site.base + "/bare"],
+                              fetcher=fetcher(), site_name="S", summary="Sum")
+        lines = {l for l in r.text.splitlines() if l.startswith("- ")}
+        spa = [l for l in lines if "/spa/app" in l]
+        self.assertEqual(len(spa), 1)
+        self.assertTrue(spa[0].endswith(": TODO: add description"), spa[0])
+        self.assertTrue(any("/bare" in l and l.endswith("TODO: add description") for l in lines))
+        self.assertFalse(any("/about" in l and "TODO" in l for l in lines))
+        self.assertCountEqual(r.todo_urls, [site.base + "/spa/app", site.base + "/bare"])
+        review = "\n".join(r.review)
+        self.assertIn("2 page(s) have no meta description", review)
+        self.assertIn("  " + site.base + "/spa/app", review)
+        self.assertIn("1 page(s) have no title", review)  # /spa/app has no title at all
+        # the validator flags the placeholder (W117) and the draft has no errors
+        rep = validate_text(r.text)
+        self.assertEqual(rep.errors(), [])
+        self.assertEqual(len([f for f in rep.findings if f.rule == "W117"]), 2)
+
+
+class DnsTimeoutTests(unittest.TestCase):
+    def test_hung_lookup_times_out_and_url_is_skipped(self):
+        release = threading.Event()
+
+        def hang(*a, **k):
+            release.wait(5)
+            return []
+
+        f = SafeFetcher(timeout=0.3, delay=0)
+        try:
+            with mock.patch("llms_txt_kit.net.socket.getaddrinfo", hang):
+                with self.assertRaises(GeneratorError) as cm:
+                    generate_full(urls=["http://slow.example/a"], fetcher=f)
+                self.assertIn("DNS lookup timed out", str(cm.exception))
+                t0 = __import__("time").monotonic()
+                with self.assertRaises(Exception) as cm2:
+                    f.fetch("http://slow.example/a")
+                self.assertIn("DNS lookup timed out", str(cm2.exception))
+                self.assertLess(__import__("time").monotonic() - t0, 2)
+        finally:
+            release.set()
+
+    def test_only_the_slow_host_is_skipped(self):
+        import socket as _s
+        real = _s.getaddrinfo
+        release = threading.Event()
+
+        def fake(host, *a, **k):
+            if host == "slow.example":
+                release.wait(5)
+            return real("127.0.0.1" if host == "slow.example" else host, *a, **k)
+
+        with FakeSite() as site:
+            f = SafeFetcher(timeout=0.4, delay=0, allow_private=True)
+            try:
+                with mock.patch("llms_txt_kit.net.socket.getaddrinfo", fake):
+                    r = generate_full(urls=[site.base + "/about"], fetcher=f, site_name="S", summary="x")
+                    with self.assertRaises(Exception) as cm:
+                        f.fetch("http://slow.example/")
+            finally:
+                release.set()
+        self.assertIn("[About Us", r.text)
+        self.assertIn("DNS lookup timed out", str(cm.exception))
+
+    def test_cli_timeout_flag_reaches_fetcher(self):
+        from llms_txt_kit.cli import main as cli_main
+        import contextlib, io
+        release = threading.Event()
+        with mock.patch("llms_txt_kit.net.socket.getaddrinfo", lambda *a, **k: release.wait(5)):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = cli_main(["generate", "--sitemap", "http://slow.example/sitemap.xml", "--timeout", "0.3"])
+            release.set()
+        self.assertEqual(code, 2)
+        self.assertIn("DNS lookup timed out", err.getvalue())
 
 
 class LinkcheckTests(unittest.TestCase):

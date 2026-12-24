@@ -158,5 +158,22 @@ class CliGenerateTests(unittest.TestCase):
         self.assertIn("non-public address", err)
 
 
+class SectionMapCliTests(unittest.TestCase):
+    def test_repeatable_section_map(self):
+        with FakeSite() as site:
+            code, out, err = run(["generate", "--urls", "-", "--allow-private", "--delay", "0",
+                                  "--site-name", "S", "--summary", "Sum",
+                                  "--section-map", "blog=Articles", "--section-map", "services=What we do"],
+                                 stdin=site.base + "/blog/post-1\n" + site.base + "/services/web-design\n")
+        self.assertEqual(code, 0, err)
+        self.assertIn("## Articles", out)
+        self.assertIn("## What we do", out)
+
+    def test_bad_section_map_is_usage_error(self):
+        code, out, err = run(["generate", "--urls", "-", "--section-map", "oops"], stdin="http://x.example/\n")
+        self.assertEqual(code, 2)
+        self.assertIn("--section-map", err)
+
+
 if __name__ == "__main__":
     unittest.main()

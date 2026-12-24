@@ -21,8 +21,10 @@ Safety properties
   (``truncated=True`` when the cap is hit). ``Content-Encoding: gzip`` is
   decoded with a decompressed-size cap as well (protects against zip bombs).
 
-Note: ``socket.getaddrinfo`` has no timeout parameter (stdlib limitation), so a
-slow or hung DNS server can delay a request beyond ``timeout``.
+Note: ``socket.getaddrinfo`` has no timeout parameter, so it runs in a daemon
+worker thread and is abandoned after ``timeout`` seconds ("DNS lookup timed
+out"); the URL is then skipped. The abandoned thread ends when the OS resolver
+gives up.
 
 Politeness
 ----------
@@ -275,10 +277,25 @@ class SafeFetcher:
         return parts
 
     def _resolve(self, host: str, port: int) -> List[str]:
-        try:
-            infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-        except (socket.gaierror, UnicodeError) as exc:
+        box: Dict[str, object] = {}
+
+        def work() -> None:
+            try:
+                box["infos"] = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+            except BaseException as exc:  # handed back to the calling thread
+                box["exc"] = exc
+
+        th = threading.Thread(target=work, daemon=True)
+        th.start()
+        th.join(self.timeout)
+        if th.is_alive():
+            raise FetchError("DNS lookup timed out after %ss for %s" % (self.timeout, host))
+        exc = box.get("exc")
+        if isinstance(exc, (socket.gaierror, UnicodeError)):
             raise FetchError("cannot resolve host %s: %s" % (host, exc))
+        if exc is not None:
+            raise exc  # type: ignore[misc]
+        infos = box["infos"]
         ips = []
         for info in infos:
             ip = info[4][0]

@@ -37,6 +37,7 @@ cd llms-txt-kit
 python3 -m llms_txt_kit validate llms.txt
 python3 -m llms_txt_kit validate https://example.com/llms.txt --check-links
 python3 -m llms_txt_kit generate --sitemap https://example.com/sitemap.xml -o llms.txt
+python3 -m llms_txt_kit generate --sitemap https://example.com/sitemap.xml --section-map blog=Articles --section-map docs=Documentation
 ```
 
 `--check-links` visits each link in the file to see if it works. Without it, the validator never touches the network for local files.
@@ -91,12 +92,17 @@ The browser page makes no network requests at all: no analytics, no fonts, no fe
 - Checks format against the v2.1 proposal; it cannot tell you whether any AI product will read your file.
 - The browser page does not know where your file is hosted, so relative links need a `Base URL:` line.
 - Spec revisions may outdate rules; v2.1 changed Base URL and `Optional` handling within months.
-- Generator quality depends on your page titles and meta descriptions.
+- Generator quality depends on your page titles and meta descriptions. The generator reads raw HTML and does not run JavaScript, so pages built in the browser have no title or description to read: they get a `TODO: add description` line and are listed in the review checklist.
+- Section names come from the first URL folder, with language/locale folders (`en`, `en-us`), `index`, `www` and page numbers skipped. A two-letter folder that is not a language (for example `/ai/`) is skipped too; use `--section-map ai=AI` to name it.
+- DNS lookups are cut off after `--timeout` seconds (default 10) and that URL is skipped. The abandoned lookup keeps running in the background until the operating system gives up.
+- The browser page shows at most 500 findings per severity (counts stay exact), because rendering hundreds of thousands froze the tab.
+- The browser test needs Playwright and Chromium; it is skipped where they are not installed.
 
 ## Measured results
 
 - Measured on 23 Dec 2026 on the author's Mac.
-- Test suite: 91 automated tests, all passing on Python 3.14.2 and Python 3.9.6, about 11-12 seconds per run. All tests are offline (local fixtures and a local test web server).
+- Test suite: 108 automated tests. On Python 3.14.2 all 108 pass (about 17 seconds); on Python 3.9.6 (no Playwright) 102 pass and 6 browser tests are skipped (about 14 seconds). All tests are offline (local fixtures and local test web servers).
+- Browser page tested in headless Chromium via Playwright (served over HTTP from `docs/`): sample renders, no console errors or failed requests, no requests beyond the page's own files, 3 MB single lines finish in under 10 seconds. A test with 200,000 findings took 38 seconds before the 500-finding cap and 1.2 seconds after.
 - The browser validator and the CLI give identical findings (rule, line, message, fix) on every test fixture, checked by an automated parity test using Node.js.
 - Live check on one public site: `python3 -m llms_txt_kit validate https://llmstxt.org/llms.txt --check-links` (Python 3.9.6) reported 0 errors, 0 warnings, 0 notes. The file lists 3 links.
 - A pre-release review (customer, developer and spec-accuracy viewpoints) found 1 high-severity issue (robots.txt wildcard rules were not honoured) and 2 medium issues (a sitemap encoding trick could bypass the XML entity guard; the browser validator could freeze on extremely long lines). All three were fixed and have regression tests.

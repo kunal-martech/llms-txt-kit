@@ -12,7 +12,7 @@ import sys
 from typing import List, Optional
 
 from . import __version__
-from .generator import GeneratorError, generate_full
+from .generator import GeneratorError, generate_full, parse_section_map
 from .linkcheck import check_links
 from .net import FetchError, RobotsBlockedError, RobotsUnreadableError, SafeFetcher
 from .validator import validate_text
@@ -59,6 +59,8 @@ def _build_parser() -> argparse.ArgumentParser:
     g.add_argument("--max-pages", type=int, default=100, help="most pages to examine (default 100)")
     g.add_argument("--site-name", help="H1 title (default: taken from the homepage)")
     g.add_argument("--summary", help="blockquote summary (default: homepage meta description)")
+    g.add_argument("--section-map", action="append", default=[], metavar="PATH=NAME",
+                   help="name the section for a URL path, e.g. blog=Articles (repeatable)")
     g.add_argument("--delay", type=float, default=0.5,
                    help="minimum seconds between requests to one host (default 0.5)")
     g.add_argument("--timeout", type=float, default=10.0, help="network timeout in seconds (default 10)")
@@ -173,7 +175,8 @@ def _cmd_generate(args) -> int:
     fetcher = SafeFetcher(timeout=args.timeout, allow_private=args.allow_private, delay=args.delay)
     result = generate_full(sitemap_url=args.sitemap, urls=urls, fetcher=fetcher,
                            max_pages=args.max_pages, site_name=args.site_name,
-                           summary=args.summary, progress=lambda m: _err(m))
+                           summary=args.summary, section_map=parse_section_map(args.section_map),
+                           progress=lambda m: _err(m))
     if args.output:
         try:
             with open(args.output, "w" if args.force else "x", encoding="utf-8", newline="\n") as fh:

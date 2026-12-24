@@ -25,6 +25,7 @@ MAX_SITEMAP_FILES = 50
 MAX_SITEMAP_DEPTH = 2
 MAX_SITEMAP_URLS = 50_000
 NOTE_LIMIT = 160
+TODO_DESCRIPTION = "TODO: add description"
 PLACEHOLDER_SUMMARY = "TODO: one-sentence summary of what this site offers."
 
 
@@ -39,6 +40,7 @@ class GenResult:
     site_name: str = ""
     pages: List[dict] = field(default_factory=list)        # included pages
     skipped: List[Tuple[str, str]] = field(default_factory=list)  # (url, reason)
+    todo_urls: List[str] = field(default_factory=list)     # pages written with a TODO description
 
 
 # ------------------------------------------------------------------ helpers
@@ -297,14 +299,46 @@ def _strip_site_suffix(title: str, site_name: str) -> str:
     return stripped.strip() or title
 
 
-def _section_name(path: str) -> str:
-    segs = [x for x in path.split("/") if x]
-    if len(segs) < 2:
-        return "Main pages"
-    slug = urllib.parse.unquote(segs[0])
-    words = re.sub(r"[^\w\s-]", "", slug)
+_LOCALE = re.compile(r"^[a-z]{2}(?:[-_][a-z]{2})?$", re.I)
+_NOISE = {"index", "index.html", "index.htm", "index.php", "www", "page", "pages", "p"}
+
+
+def _is_noise_segment(seg: str) -> bool:
+    s = seg.lower()
+    return s in _NOISE or s.isdigit() or bool(_LOCALE.match(s))
+
+
+def _slug_title(slug: str) -> str:
+    """'case-studies' -> 'Case studies'."""
+    words = re.sub(r"[^\w\s-]", "", urllib.parse.unquote(slug))
     words = re.sub(r"[\s_+-]+", " ", words).strip()[:60].strip()
-    return words.title() if words else "Other pages"
+    return words[:1].upper() + words[1:].lower() if words else ""
+
+
+def parse_section_map(items: Sequence[str]) -> Dict[str, str]:
+    """Turn ['/blog=Articles', 'docs=Documentation'] into {'/blog': 'Articles', '/docs': 'Documentation'}."""
+    out: Dict[str, str] = {}
+    for item in items:
+        path, sep, name = item.partition("=")
+        path, name = path.strip().strip("/"), _ws(name).lstrip("#").strip()
+        if not sep or not path or not name:
+            raise GeneratorError("--section-map needs path=Name (for example blog=Articles), got: %r" % item)
+        out["/" + path.lower()] = name
+    return out
+
+
+def _section_name(path: str, section_map: Optional[Dict[str, str]] = None) -> str:
+    segs = [x for x in path.split("/") if x]
+    if section_map:
+        low = "/" + "/".join(urllib.parse.unquote(x).lower() for x in segs)
+        best = max((k for k in section_map if low == k or low.startswith(k + "/")), key=len, default=None)
+        if best:
+            return section_map[best]
+    # the last segment is the page itself; locale/noise segments never name a section
+    dirs = [x for x in segs[:-1] if not _is_noise_segment(urllib.parse.unquote(x))]
+    if not dirs:
+        return "Main pages"
+    return _slug_title(dirs[0]) or "Other pages"
 
 
 def _inspect(fetcher: SafeFetcher, url: str) -> dict:
@@ -345,6 +379,7 @@ def generate_full(sitemap_url: Optional[str] = None, urls: Optional[Sequence[str
                   fetcher: Optional[SafeFetcher] = None, max_pages: int = 100,
                   site_name: Optional[str] = None, summary: Optional[str] = None,
                   max_links_per_section: int = 25,
+                  section_map: Optional[Dict[str, str]] = None,
                   progress: Optional[Callable[[str], None]] = None) -> GenResult:
     if not sitemap_url and not urls:
         raise GeneratorError("give a sitemap URL or a list of URLs")
@@ -405,7 +440,8 @@ def generate_full(sitemap_url: Optional[str] = None, urls: Optional[Sequence[str
                       % (len(clean), max_pages))
         clean = clean[:max_pages]
     if not clean:
-        raise GeneratorError("no crawlable same-site URLs found")
+        why = "; ".join("%s: %s" % x for x in skipped[:3])
+        raise GeneratorError("no crawlable same-site URLs found" + (" (skipped: %s)" % why if why else ""))
 
     home_url = origin + "/"
     home_key = _norm_key(home_url)
@@ -439,6 +475,7 @@ def generate_full(sitemap_url: Optional[str] = None, urls: Optional[Sequence[str
     sections: Dict[str, List[dict]] = {}
     included_keys = set()
     missing_desc: List[str] = []
+    missing_title: List[str] = []
     for u in clean:
         r = by_key.get(_norm_key(u))
         if r is None:
@@ -462,9 +499,12 @@ def generate_full(sitemap_url: Optional[str] = None, urls: Optional[Sequence[str
             title = _md_text(title) or link_url
         desc = _trim(r["description"])
         if not desc:
+            desc = TODO_DESCRIPTION
             missing_desc.append(link_url)
+        if not _ws(r["title"]):
+            missing_title.append(link_url)
         page = {"url": link_url, "title": title, "description": desc}
-        sections.setdefault(_section_name(urllib.parse.urlsplit(link_url).path), []).append(page)
+        sections.setdefault(_section_name(urllib.parse.urlsplit(link_url).path, section_map), []).append(page)
 
     if not included_keys:
         raise GeneratorError("no usable pages: every URL was skipped (see reasons: %s)"
@@ -492,10 +532,12 @@ def generate_full(sitemap_url: Optional[str] = None, urls: Optional[Sequence[str
     for u, why in skipped:
         review.append("Skipped %s - %s" % (u, why))
     if missing_desc:
-        review.append("%d page(s) have no meta description; add a note by hand:" % len(missing_desc))
+        review.append("%d page(s) have no meta description (often pages built by JavaScript); each "
+                      "has a '%s' line in the draft. Replace it by hand:" % (len(missing_desc), TODO_DESCRIPTION))
         review.extend("  " + u for u in missing_desc)
-    if summ == PLACEHOLDER_SUMMARY:
-        pass
+    if missing_title:
+        review.append("%d page(s) have no title; the title was guessed from the URL. Check it:" % len(missing_title))
+        review.extend("  " + u for u in missing_title)
     trunc = [r["url"] for r in results if r.get("truncated")]
     if trunc:
         review.append("%d page(s) were larger than %d bytes; only the start was read." % (len(trunc), PAGE_CAP))
@@ -508,7 +550,8 @@ def generate_full(sitemap_url: Optional[str] = None, urls: Optional[Sequence[str
             review.append("INTERNAL: generated file has error %s: %s" % (f.rule, f.message))
     except ImportError:  # pragma: no cover
         pass
-    return GenResult(text=text, review=review, site_name=name, pages=pages, skipped=skipped)
+    return GenResult(text=text, review=review, site_name=name, pages=pages, skipped=skipped,
+                     todo_urls=missing_desc)
 
 
 def generate(sitemap_url: Optional[str] = None, urls: Optional[Sequence[str]] = None,
