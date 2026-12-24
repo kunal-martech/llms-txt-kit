@@ -107,6 +107,8 @@ The browser page makes no network requests at all: no analytics, no fonts, no fe
 - Live check on one public site: `python3 -m llms_txt_kit validate https://llmstxt.org/llms.txt --check-links` (Python 3.9.6) reported 0 errors, 0 warnings, 0 notes. The file lists 3 links.
 - A pre-release review (customer, developer and spec-accuracy viewpoints) found 1 high-severity issue (robots.txt wildcard rules were not honoured) and 2 medium issues (a sitemap encoding trick could bypass the XML entity guard; the browser validator could freeze on extremely long lines). All three were fixed and have regression tests.
 
+Why the kit is built this way: see [docs/decisions.md](docs/decisions.md).
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
