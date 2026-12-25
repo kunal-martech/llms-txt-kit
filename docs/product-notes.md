@@ -62,7 +62,7 @@ Site owners who want to publish an `llms.txt` file have a spec that changed with
 ## Measured results
 
 - Measured on 23 Dec 2026 on the author's Mac.
-- Test suite: 91 automated tests, all passing on Python 3.14.2 and Python 3.9.6, about 11-12 seconds per run. All tests are offline (local fixtures and a local test web server).
+- Test suite: 108 automated tests. On Python 3.14.2 all 108 pass; on Python 3.9.6 (no Playwright) 102 pass and 6 browser tests are skipped. All tests are offline (local fixtures and local test web servers). Details in the README "Measured results".
 - The browser validator and the CLI give identical findings (rule, line, message, fix) on every test fixture, checked by an automated parity test using Node.js.
 - Live check on one public site: `python3 -m llms_txt_kit validate https://llmstxt.org/llms.txt --check-links` (Python 3.9.6) reported 0 errors, 0 warnings, 0 notes. The file lists 3 links.
 - A pre-release review (customer, developer and spec-accuracy viewpoints) found 1 high-severity issue (robots.txt wildcard rules were not honoured) and 2 medium issues (a sitemap encoding trick could bypass the XML entity guard; the browser validator could freeze on extremely long lines). All three were fixed and have regression tests.
